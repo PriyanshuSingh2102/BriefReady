@@ -1,0 +1,313 @@
+
+:root {
+  --ink: #1f2933;
+  --muted: #52606d;
+  --bg: #f4f7f6;
+  --card: #fff;
+  --line: #d5dedb;
+  --brand: #0f766e;
+
+  --ok: #15803d;
+  --ok-bg: #dcfce7;
+
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+
+  --bad: #b91c1c;
+  --bad-bg: #fee2e2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, "Segoe UI", Calibri, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+h1 {
+  margin: 0;
+  color: var(--brand);
+  font-size: 2rem;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+header p {
+  margin: 4px 0 20px;
+  color: var(--muted);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 800px) {
+  .two {
+    grid-template-columns: 1fr;
+  }
+}
+
+label {
+  font-weight: 600;
+  display: block;
+  margin-bottom: 6px;
+}
+
+textarea {
+  width: 100%;
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.row h2 {
+  margin: 0;
+}
+
+.card > .row:last-of-type {
+  justify-content: flex-start;
+}
+
+button {
+  font: inherit;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--brand);
+}
+
+button:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #14b8a6;
+  outline-offset: 1px;
+}
+
+button.primary {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: .875rem;
+  margin: 6px 0 10px;
+}
+
+.error {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.notice {
+  background: #e0f2f1;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.original {
+  white-space: pre-wrap;
+  margin: 0;
+  line-height: 1.8;
+}
+
+/* Original request highlights */
+
+.hl {
+  padding: 1px 3px;
+  border-radius: 4px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.hl.confirmed {
+  background: var(--ok-bg);
+}
+
+.hl.unclear {
+  background: var(--warn-bg);
+}
+
+.hl.active {
+  border-bottom-color: var(--ink);
+  outline: 2px solid var(--ink);
+}
+
+/* Review filters */
+
+.filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.filters button.on {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+
+/* Review points */
+
+.points {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 520px;
+  overflow: auto;
+}
+
+/* Common review point styling */
+
+.pt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: box-shadow .2s, border-color .2s;
+}
+
+.pt:hover {
+  border-color: var(--brand);
+}
+
+/* Confirmed */
+
+.pt.ok {
+  border-left: 4px solid var(--ok);
+  background: var(--ok-bg);
+}
+
+/* Unclear */
+
+.pt.un {
+  border-left: 4px solid var(--warn);
+  background: var(--warn-bg);
+}
+
+/* Missing */
+
+.pt.miss {
+  border-left: 4px solid var(--bad);
+  background: var(--bad-bg);
+}
+
+/* Review icons */
+
+.ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.pt.ok .ic {
+  background: var(--ok);
+  color: #fff;
+}
+
+.pt.un .ic {
+  background: var(--warn);
+  color: #fff;
+}
+
+.pt.miss .ic {
+  background: var(--bad);
+  color: #fff;
+}
+
+/* Review text */
+
+.pt strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.pt .quote {
+  display: block;
+  font-style: italic;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.pt .note {
+  font-size: .875rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* Selected review point */
+
+.pt.active {
+  box-shadow: 0 0 0 2px var(--ink);
+  border-color: var(--ink);
+}
+
+/* Editable sections */
+
+.quote {
+  display: block;
+  font-style: italic;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.note {
+  font-size: .875rem;
+  color: var(--muted);
+}
