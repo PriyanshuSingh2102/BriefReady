@@ -19,9 +19,11 @@ public class AnalysisService {
             try {
                 raw = ai.analyze(text);
                 mode = "ai";
-                notice = "AI draft, verified: every quote was checked against your original text.";
+                notice = "AI draft (" + ai.provider().name().toLowerCase(Locale.ROOT)
+                        + "), verified: every quote was checked against your original text.";
             } catch (Exception e) {
-                notice = "AI was unavailable, so rules-only mode was used.";
+                String reason = e.getMessage() != null && !e.getMessage().isBlank() ? " (" + e.getMessage() + ")" : "";
+                notice = "AI was unavailable" + reason + ", so rules-only mode was used.";
             }
         }
         if (raw == null) raw = rules.analyze(text);

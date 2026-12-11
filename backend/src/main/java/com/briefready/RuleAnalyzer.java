@@ -30,6 +30,8 @@ public class RuleAnalyzer {
         + "|\\b(?:within|in)\\s+" + NUM + "\\s+(?:days?|weeks?|months?)\\b", F);
     private static final Pattern BUDGET = Pattern.compile(
         "(?:₹|\\$|€|£|\\brs\\.?|\\binr|\\busd|\\beur)\\s?\\d[\\d,.]*\\s?[kK]?(?!\\w)|\\b\\d[\\d,.]*\\s?(?:rupees|dollars|euros|usd|inr)\\b", F);
+    private static final Pattern BUDGET_NO_CURRENCY = Pattern.compile(
+        "\\bbudget\\s*(?:is|:|of|around|about)?\\s*\\d[\\d,.]*\\s?[kK]?(?!\\w)", F);
     private static final Pattern RESPONSIBILITY = Pattern.compile(
         "\\b(?:i|we|you|the client|client)\\s+(?:will|shall|'ll)\\s+(?:provide|supply|send|write|handle|host|review|approve|give)[^.;\\n]*", F);
     private static final Pattern DONE = Pattern.compile(
@@ -56,7 +58,14 @@ public class RuleAnalyzer {
         addAll(out, PAGES, text, Category.PAGES, "Page count stated: ");
         addAll(out, FEATURE, text, Category.FEATURES, "Feature mentioned: ");
         addAll(out, DATE, text, Category.DEADLINE, "Deadline stated: ");
-        addAll(out, BUDGET, text, Category.BUDGET, "Budget stated: ");
+        List<int[]> confirmedBudgetSpans = addAll(out, BUDGET, text, Category.BUDGET, "Budget stated: ");
+        Matcher bm = BUDGET_NO_CURRENCY.matcher(text);
+        while (bm.find()) {
+            if (overlapsAny(confirmedBudgetSpans, bm.start(), bm.end())) continue;
+            String q = bm.group().trim();
+            out.add(new Raw(Category.BUDGET, "Unclear", "Budget amount without currency: \"" + q + "\"", q,
+                    "No currency specified. Needs currency (e.g. $, ₹, or USD)."));
+        }
         addAll(out, RESPONSIBILITY, text, Category.RESPONSIBILITIES, "Responsibility stated: ");
         addAll(out, DONE, text, Category.DONE, "Completion condition stated: ");
         for (String[] v : VAGUE) {
@@ -70,11 +79,23 @@ public class RuleAnalyzer {
         return out;
     }
 
-    private void addAll(List<Raw> out, Pattern p, String text, Category c, String prefix) {
+    private List<int[]> addAll(List<Raw> out, Pattern p, String text, Category c, String prefix) {
+        List<int[]> spans = new ArrayList<>();
         Matcher m = p.matcher(text);
         while (m.find()) {
             String q = m.group().trim();
-            if (!q.isEmpty()) out.add(new Raw(c, "Confirmed", prefix + q, q, ""));
+            if (!q.isEmpty()) {
+                out.add(new Raw(c, "Confirmed", prefix + q, q, ""));
+                spans.add(new int[] { m.start(), m.end() });
+            }
         }
+        return spans;
+    }
+
+    private static boolean overlapsAny(List<int[]> spans, int start, int end) {
+        for (int[] s : spans) {
+            if (start < s[1] && end > s[0]) return true;
+        }
+        return false;
     }
 }

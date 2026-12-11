@@ -12,8 +12,14 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Optional AI step (OpenAI). Its output is untrusted: AnalysisService verifies every quote afterwards. */
+/** Optional AI step (Groq, Google Gemini, or OpenAI). Its output is untrusted: AnalysisService verifies every quote afterwards. */
 public class AiAnalyzer {
+
+    public enum Provider { GROQ, GEMINI, OPENAI }
+
+    private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+    private static final String OPENAI_URL = "https://api.openai.com/v1/chat/completions";
+    private static final String GEMINI_URL_FMT = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
 
     private static final String SYSTEM = """
         You extract facts from a client's project request for a freelancer.
@@ -29,14 +35,48 @@ public class AiAnalyzer {
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final Provider provider;
     private final String apiKey;
     private final String model;
 
-    public AiAnalyzer(String apiKey, String model) { this.apiKey = apiKey; this.model = model; }
+    public AiAnalyzer(String apiKey, String model) {
+        this(Provider.OPENAI, apiKey, model);
+    }
+
+    public AiAnalyzer(Provider provider, String apiKey, String model) {
+        this.provider = provider;
+        this.apiKey = apiKey;
+        this.model = model;
+    }
+
+    /** Picks the first configured provider from GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY. */
+    public static AiAnalyzer fromEnv(String fallbackOpenAiModel) {
+        String groq = System.getenv("GROQ_API_KEY");
+        if (groq != null && !groq.isBlank()) {
+            return new AiAnalyzer(Provider.GROQ, groq.trim(), envOrDefault("GROQ_MODEL", "llama-3.3-70b-versatile"));
+        }
+        String gemini = System.getenv("GEMINI_API_KEY");
+        if (gemini != null && !gemini.isBlank()) {
+            return new AiAnalyzer(Provider.GEMINI, gemini.trim(), envOrDefault("GEMINI_MODEL", "gemini-2.5-flash"));
+        }
+        String openai = System.getenv("OPENAI_API_KEY");
+        return new AiAnalyzer(Provider.OPENAI, openai == null ? null : openai.trim(), fallbackOpenAiModel);
+    }
+
+    private static String envOrDefault(String name, String fallback) {
+        String v = System.getenv(name);
+        return v != null && !v.isBlank() ? v.trim() : fallback;
+    }
 
     public boolean isEnabled() { return apiKey != null && !apiKey.isBlank(); }
 
+    public Provider provider() { return provider; }
+
     public List<RuleAnalyzer.Raw> analyze(String text) throws Exception {
+        return provider == Provider.GEMINI ? analyzeGemini(text) : analyzeOpenAiCompatible(text);
+    }
+
+    private List<RuleAnalyzer.Raw> analyzeOpenAiCompatible(String text) throws Exception {
         ObjectNode body = mapper.createObjectNode();
         body.put("model", model);
         body.putObject("response_format").put("type", "json_object");
@@ -48,7 +88,8 @@ public class AiAnalyzer {
         usr.put("role", "user");
         usr.put("content", "Project request:\n<<<\n" + text + "\n>>>");
 
-        HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.openai.com/v1/chat/completions"))
+        String url = provider == Provider.GROQ ? GROQ_URL : OPENAI_URL;
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                 .timeout(Duration.ofSeconds(40))
                 .header("content-type", "application/json")
                 .header("Authorization", "Bearer " + apiKey)
@@ -57,6 +98,30 @@ public class AiAnalyzer {
         HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (res.statusCode() != 200) throw new IllegalStateException("AI status " + res.statusCode());
         String reply = mapper.readTree(res.body()).path("choices").path(0).path("message").path("content").asText();
+        return parse(reply);
+    }
+
+    private List<RuleAnalyzer.Raw> analyzeGemini(String text) throws Exception {
+        ObjectNode body = mapper.createObjectNode();
+        body.putObject("systemInstruction").putArray("parts").addObject().put("text", SYSTEM);
+        ObjectNode content = body.putArray("contents").addObject();
+        content.put("role", "user");
+        content.putArray("parts").addObject().put("text", "Project request:\n<<<\n" + text + "\n>>>");
+        body.putObject("generationConfig").put("responseMimeType", "application/json");
+
+        String url = String.format(GEMINI_URL_FMT, model);
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(40))
+                .header("content-type", "application/json")
+                .header("x-goog-api-key", apiKey)
+                .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)))
+                .build();
+        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() != 200) throw new IllegalStateException("AI status " + res.statusCode());
+        String reply = mapper.readTree(res.body())
+                .path("candidates").path(0)
+                .path("content").path("parts").path(0)
+                .path("text").asText();
         return parse(reply);
     }
 

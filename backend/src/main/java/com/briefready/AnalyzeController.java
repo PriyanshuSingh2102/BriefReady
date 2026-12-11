@@ -23,7 +23,7 @@ public class AnalyzeController {
     public AnalyzeController(@Value("${briefready.anthropic.model}") String model,
                              @Value("${briefready.max-chars}") int maxChars,
                              @Value("${briefready.rate-limit-per-minute}") int perMinute) {
-        this.service = new AnalysisService(new AiAnalyzer(System.getenv("OPENAI_API_KEY"), model));
+        this.service = new AnalysisService(AiAnalyzer.fromEnv(model));
         this.maxChars = maxChars;
         this.perMinute = perMinute;
     }

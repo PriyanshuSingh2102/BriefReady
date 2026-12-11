@@ -68,4 +68,27 @@ class AnalysisServiceTest {
         var raw = ai.parse("Sure! {\"points\":[{\"category\":\"deadline\",\"status\":\"Unclear\",\"text\":\"t\",\"quote\":\"ASAP\",\"note\":\"n\"},{\"category\":\"bogus\",\"status\":\"Confirmed\",\"quote\":\"x\"}]} done");
         assertEquals(1, raw.size());
     }
+
+    @Test
+    void budgetWithoutCurrencyIsMarkedUnclear() {
+        AnalysisResult r = service.analyze("Build a modern website quickly budget 600");
+        Point budget = find(r, "budget", "Unclear");
+        assertNotNull(budget);
+        assertEquals("budget 600", budget.quote());
+        assertNull(find(r, "budget", "Missing"));
+
+        AnalysisResult withCurrency = service.analyze("Build a website budget 800 USD");
+        assertNotNull(find(withCurrency, "budget", "Confirmed"));
+        assertNull(find(withCurrency, "budget", "Unclear"));
+    }
+
+    @Test
+    void providerEnumIsConfigurable() {
+        AiAnalyzer groq = new AiAnalyzer(AiAnalyzer.Provider.GROQ, "k", "llama-3.3-70b-versatile");
+        AiAnalyzer gemini = new AiAnalyzer(AiAnalyzer.Provider.GEMINI, "k", "gemini-2.5-flash");
+        assertTrue(groq.isEnabled());
+        assertEquals(AiAnalyzer.Provider.GROQ, groq.provider());
+        assertTrue(gemini.isEnabled());
+        assertEquals(AiAnalyzer.Provider.GEMINI, gemini.provider());
+    }
 }
